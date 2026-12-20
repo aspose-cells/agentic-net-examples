@@ -1,71 +1,66 @@
-// Title: Use Aspose.Cells CopyStyle in C# to inherit a custom locale‑specific date format from a template workbook
-// Common Searches: how to copy a custom date style from a template workbook using Aspose.Cells in C# | Aspose.Cells CopyStyle preserve date format when creating a new Excel file | C# copy cell style with locale‑specific date format using Aspose.Cells | apply template cell formatting to a new workbook with Aspose.Cells CopyStyle method | inherit date formatting from a source range to a destination range in Aspose.Cells .NET
-// Tags: CopyStyle method Aspose.Cells | inherit custom date style Excel .NET | template workbook style copying Aspose.Cells | locale‑specific date formatting C# | smart markers style inheritance Aspose.Cells
+// Title: Copy locale‑specific date format from a template workbook to generated cells using Aspose.Cells CopyStyle in C#
+// Common Searches: aspnet copy date style from template workbook using Aspose.Cells C# | how to apply template date formatting to new cells with Aspose.Cells Range.CopyStyle | inherit locale specific date format when writing dates with Aspose.Cells | copy cell style between workbooks Aspose.Cells C# example | populate date column with same format as template using Aspose.Cells
+// Tags: CopyStyle date format Aspose.Cells | template-driven date styling C# | range style inheritance Aspose.Cells | locale-aware date formatting Aspose.Cells | generate dates with copied cell style C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a template workbook with a custom date style (dd-MMM-yyyy) if needed, then loads the template, copies the style from cell B2 to cell A1 of a new workbook using the CopyStyle method, writes the current date, and saves the result, ensuring the generated date retains the same locale‑specific format as the template.
+// The example loads a template workbook that contains a date‑formatted cell, copies its style to a destination range in a new workbook using Range.CopyStyle, writes consecutive dates into the styled cells, and saves the result, preserving the locale‑specific date format.
 class Program
 {
     static void Main()
     {
-        const string templatePath = "Template.xlsx";
-        const string resultPath = "Result.xlsx";
-
         try
         {
-            // Ensure the template workbook exists; create it if missing.
+            // Path to the template workbook that contains the desired date style.
+            string templatePath = "TemplateWithDateStyle.xlsx";
+
+            // Verify that the template file exists to avoid FileNotFoundException.
             if (!File.Exists(templatePath))
             {
-                Workbook templateWb = new Workbook();
-                Worksheet tmplSheet = templateWb.Worksheets[0];
-
-                // Define a date style with a custom format.
-                Style dateStyle = templateWb.CreateStyle();
-                dateStyle.Custom = "dd-MMM-yyyy";
-
-                // Apply the style to cell B2.
-                Cell srcCell = tmplSheet.Cells["B2"];
-                srcCell.PutValue(DateTime.Now);
-                srcCell.SetStyle(dateStyle);
-
-                // Save the template.
-                templateWb.Save(templatePath, SaveFormat.Xlsx);
-                Console.WriteLine($"Template workbook created at '{templatePath}'.");
+                Console.WriteLine($"Template file not found: {Path.GetFullPath(templatePath)}");
+                Console.WriteLine("Please place a workbook with a date‑formatted cell at the specified location and retry.");
+                return;
             }
 
             // Load the template workbook.
-            Workbook templateWorkbook = new Workbook(templatePath);
-            Worksheet templateSheet = templateWorkbook.Worksheets[0];
+            Workbook templateWb = new Workbook(templatePath);
+            Worksheet templateWs = templateWb.Worksheets[0];
 
-            // Source range containing the desired date style.
-            AsposeRange srcRange = templateSheet.Cells.CreateRange("B2");
+            // Define the source range that holds the date style (cell A1 in the template).
+            Aspose.Cells.Range srcRange = templateWs.Cells.CreateRange("A1");
 
-            // Create the destination workbook.
-            Workbook destWorkbook = new Workbook();
-            Worksheet destSheet = destWorkbook.Worksheets[0];
+            // Create a new workbook where dates will be generated.
+            Workbook outWb = new Workbook();
+            Worksheet outWs = outWb.Worksheets[0];
 
-            // Destination range where dates will be placed.
-            AsposeRange destRange = destSheet.Cells.CreateRange("A1");
+            // Destination range where dates will be written (e.g., B2:B6).
+            Aspose.Cells.Range destRange = outWs.Cells.CreateRange("B2:B6");
 
-            // Copy the style from the template range to the destination range.
+            // Copy the style (including locale‑specific date format) from the source range.
             destRange.CopyStyle(srcRange);
 
-            // Write a date value into the destination cell.
-            Cell destCell = destSheet.Cells["A1"];
-            destCell.PutValue(DateTime.Now);
+            // Populate the destination cells with consecutive dates.
+            DateTime startDate = DateTime.Today;
+            for (int i = 0; i < destRange.RowCount; i++)
+            {
+                int row = destRange.FirstRow + i;
+                int col = destRange.FirstColumn;
+                outWs.Cells[row, col].PutValue(startDate.AddDays(i));
+                // The copied style is already applied; no further action needed.
+            }
 
-            // Save the result workbook.
-            destWorkbook.Save(resultPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Result workbook saved at '{resultPath}'.");
+            // Save the resulting workbook.
+            string outputPath = "OutputWithCopiedDateStyle.xlsx";
+            outWb.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
             Console.WriteLine("An error occurred:");
             Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,97 +1,86 @@
-// Title: Inherit alternating row background colors from a template using Aspose.Cells CopyStyle in C#
-// Common Searches: aspocells copystyle copy background color from template rows c# | c# generate rows with same shading as template using Aspose.Cells | apply alternating row colors when populating Excel with Aspose.Cells C# | copy cell style from one range to another Aspose.Cells example | preserve template row formatting while adding data with Aspose.Cells
-// Tags: copystyle range background shading c# | aspocells alternating row style inheritance | excel template row formatting aspocells | c# copy cell style between ranges | aspocells range style copying example | preserve template shading when adding rows
+// Title: Copy background shading from a template row to generated rows using Aspose.Cells CopyStyle in C#
+// Common Searches: asp.net copy row background color with Aspose.Cells CopyStyle in C# | generate Excel rows that inherit template shading using Aspose.Cells | how to duplicate cell style from a source range to new rows in C# Aspose.Cells | apply template row formatting to multiple rows with Aspose.Cells CopyStyle | copystyle method example for preserving background color in Excel files C#
+// Tags: copystyle method aspose.cells c# | inherit row background aspose.cells | template row shading duplication aspose.cells | excel range style copy aspose.cells | apply background color to generated rows aspose.cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using ARange = Aspose.Cells.Range;
 
 namespace CopyStyleDemo
 {
-    // The example loads a template workbook, defines even and odd row style ranges, writes a list of items starting at row 5, and uses Range.CopyStyle to transfer the appropriate background color to each generated row, then auto‑fits columns and saves the result.
+    // The example loads a template workbook, extracts the style (including background shading) from range A2:D2, and uses the CopyStyle method to apply that style to rows 3‑10 (A3:D3 to A10:D10). Each generated row is filled with sample data, the output directory is created if needed, and the workbook is saved as output.xlsx with error handling for file‑related issues.
     class Program
     {
         static void Main(string[] args)
         {
-            const string templatePath = "Template.xlsx";
-            const string outputPath = "Result.xlsx";
-
-            // Verify that the template file exists.
-            if (!File.Exists(templatePath))
-            {
-                Console.Error.WriteLine($"ERROR: Template file \"{templatePath}\" not found.");
-                return;
-            }
+            // Paths to the template and the result workbook.
+            string templatePath = "template.xlsx";
+            string outputPath = "output.xlsx";
 
             try
             {
+                // Verify that the template file exists before loading.
+                if (!File.Exists(templatePath))
+                {
+                    Console.Error.WriteLine($"Template file not found: \"{templatePath}\"");
+                    return;
+                }
+
                 // Load the template workbook.
                 Workbook workbook = new Workbook(templatePath);
-                Worksheet sheet = workbook.Worksheets[0]; // assume data is on the first sheet.
-                Cells cells = sheet.Cells;
+                Worksheet sheet = workbook.Worksheets[0];
 
                 // ------------------------------------------------------------
-                // 1. Identify the style source ranges in the template.
+                // 1. Identify the source range that contains the desired shading.
+                //    In this example we assume the template has a styled row at A2:D2.
                 // ------------------------------------------------------------
-                // Row 2 (A2:D2) – light gray background (even rows)
-                // Row 3 (A3:D3) – white background (odd rows)
-                Aspose.Cells.Range evenStyleRange = cells.CreateRange("A2:D2");
-                Aspose.Cells.Range oddStyleRange = cells.CreateRange("A3:D3");
+                ARange sourceRange = sheet.Cells.CreateRange("A2:D2");
+
+                // Retrieve the style of the first cell in the source range for logging.
+                Style sourceStyle = sourceRange[0, 0].GetStyle();
+                Console.WriteLine($"Source range pattern: {sourceStyle.Pattern}");
 
                 // ------------------------------------------------------------
-                // 2. Prepare data that will be written to the sheet.
+                // 2. Generate new rows and inherit the background (and any other) style.
                 // ------------------------------------------------------------
-                var data = new List<(string Item, double Price, int Qty)>
+                int firstGeneratedRow = 3; // Row numbers are 1‑based in the Excel UI.
+                int lastGeneratedRow = 10;
+
+                for (int row = firstGeneratedRow; row <= lastGeneratedRow; row++)
                 {
-                    ("Apple",  1.20, 10),
-                    ("Banana", 0.80, 15),
-                    ("Cherry", 2.50, 7),
-                    ("Date",   3.00, 5),
-                    ("Elder",  1.75, 12)
-                };
+                    // Define the destination range for the current row (e.g., A3:D3, A4:D4, …).
+                    string destAddress = $"A{row}:D{row}";
+                    ARange destRange = sheet.Cells.CreateRange(destAddress);
 
-                // Starting row for generated data (row 4 in this example).
-                int startRow = 4; // Excel rows are 0‑based in the API, so row 4 = Excel row 5.
-
-                // ------------------------------------------------------------
-                // 3. Write data rows and copy the appropriate style.
-                // ------------------------------------------------------------
-                for (int i = 0; i < data.Count; i++)
-                {
-                    int currentRow = startRow + i;
-
-                    // Write the values.
-                    cells[currentRow, 0].PutValue(data[i].Item);   // Column A
-                    cells[currentRow, 1].PutValue(data[i].Price); // Column B
-                    cells[currentRow, 2].PutValue(data[i].Qty);   // Column C
-                    cells[currentRow, 3].PutValue(data[i].Price * data[i].Qty); // Column D (total)
-
-                    // Choose source style based on row index (alternating shading).
-                    Aspose.Cells.Range sourceRange = (i % 2 == 0) ? evenStyleRange : oddStyleRange;
-
-                    // Destination range covering the same columns.
-                    string destAddress = $"A{currentRow + 1}:D{currentRow + 1}";
-                    Aspose.Cells.Range destRange = cells.CreateRange(destAddress);
-
-                    // Copy style from the source range to the destination range.
+                    // Copy the entire style from the source range to the destination range.
                     destRange.CopyStyle(sourceRange);
+
+                    // Optionally fill the row with sample data so the style is visible.
+                    for (int col = 0; col < 4; col++) // Columns A (0) to D (3)
+                    {
+                        Cell cell = sheet.Cells[row - 1, col]; // Zero‑based indices for Cells[row, col]
+                        cell.PutValue($"R{row}C{col + 1}");
+                    }
                 }
 
                 // ------------------------------------------------------------
-                // 4. Auto‑fit columns for better appearance.
+                // 3. Save the modified workbook.
                 // ------------------------------------------------------------
-                sheet.AutoFitColumns();
+                // Ensure the directory for the output file exists.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                // ------------------------------------------------------------
-                // 5. Save the result.
-                // ------------------------------------------------------------
-                workbook.Save(outputPath, SaveFormat.Xlsx);
+                workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An unexpected error occurred:");
+                // Any exception (file not found, permission issues, etc.) will be reported here.
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
             }

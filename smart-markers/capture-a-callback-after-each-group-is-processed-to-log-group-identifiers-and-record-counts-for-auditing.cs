@@ -1,159 +1,105 @@
-// Title: Log Sparkline Group IDs and Record Counts with a Callback while Processing Worksheets using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells callback to log sparkline group index and count | how to audit sparkline groups in an Excel workbook using Aspose.Cells | record number of sparklines per group with Aspose.Cells C# example | process sparkline groups and write audit log file in .NET | calculate formulas before logging sparkline groups Aspose.Cells
-// Tags: Aspose.Cells sparkline group processing | C# callback for sparkline group audit | Excel worksheet sparkline group enumeration | log sparkline group identifiers Aspose.Cells | record count per sparkline group .NET
+// Title: C# callback for auditing SparklineGroup index and sparklines count during processing with Aspose.Cells
+// Common Searches: c# aspose.cells how to log sparkline group index and count | aspose.cells sparkline groups callback example in .net | audit sparkline group processing using Aspose.Cells C# | retrieve number of sparklines per group Aspose.Cells | set line weight for all sparkline groups Aspose.Cells C#
+// Tags: sparkline group audit callback Aspose.Cells | log sparkline group index C# | record count per sparkline group Aspose.Cells | process sparkline groups with callback .NET | set line weight sparkline group Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
 namespace AsposeCellsGroupCallbackDemo
 {
-    // The sample loads an Excel workbook (or creates one with sample sparkline groups), iterates each worksheet, and for every sparkline group recalculates formulas, determines the number of sparklines, and invokes a supplied Action<int,int> callback. The callback writes the worksheet name, group index, and record count to a timestamped audit log file, then the workbook is saved.
+    // The sample defines a GroupProcessedCallback method that writes each SparklineGroup's zero‑based index and its sparklines count to the console. It creates a workbook, adds two SparklineGroup objects (line and column types) with sparklines for two rows, iterates through all groups to set a line weight, obtains the sparklines count, calls the audit callback, and saves the workbook as an XLSX file.
     class Program
     {
+        /// <param name="groupIndex">Zero‑based index of the processed group.</param>
+        /// <param name="recordCount">Number of records (sparklines) contained in the group.</param>
+        static void GroupProcessedCallback(int groupIndex, int recordCount)
+        {
+            // Simple audit log to console – replace with file/DB logging as needed.
+            Console.WriteLine($"[Audit] Group {groupIndex} processed – Record count: {recordCount}");
+        }
+
         static void Main(string[] args)
         {
-            // Path to the input workbook (replace with an actual file if you have one)
-            const string inputPath = "InputWithSparklineGroups.xlsx";
-            // Path to the output workbook
-            const string outputPath = "OutputWithProcessedGroups.xlsx";
-            // Path to the audit log file
-            const string logPath = "GroupProcessingAudit.log";
-
             try
             {
-                // Ensure the log file is clean at start
-                if (File.Exists(logPath))
-                    File.Delete(logPath);
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Load workbook – if the file does not exist we create a sample workbook
-                Workbook workbook;
-                if (File.Exists(inputPath))
+                // Sample data for sparklines (row 0, columns A‑D)
+                cells["A1"].PutValue(5);
+                cells["B1"].PutValue(2);
+                cells["C1"].PutValue(1);
+                cells["D1"].PutValue(3);
+
+                // Additional rows to demonstrate multiple groups
+                cells["A2"].PutValue(7);
+                cells["B2"].PutValue(4);
+                cells["C2"].PutValue(6);
+                cells["D2"].PutValue(2);
+
+                // -----------------------------------------------------------------
+                // 2. Create two sparkline groups – each will be treated as a "group".
+                // -----------------------------------------------------------------
+                // Define the destination area for the first group (column E)
+                CellArea destArea1 = new CellArea
                 {
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
-                }
-                else
+                    StartRow = 0,
+                    EndRow = 0,
+                    StartColumn = 4,
+                    EndColumn = 4
+                };
+                int groupIdx1 = sheet.SparklineGroups.Add(SparklineType.Line, "A1:D1", false, destArea1);
+                SparklineGroup group1 = sheet.SparklineGroups[groupIdx1];
+                // Add a second sparkline to the same group (row 2, column E)
+                group1.Sparklines.Add("A2:D2", 1, 4);
+
+                // Define the destination area for the second group (column F)
+                CellArea destArea2 = new CellArea
                 {
-                    workbook = CreateSampleWorkbook();
-                    Console.WriteLine("Created a sample workbook with sparkline groups.");
+                    StartRow = 0,
+                    EndRow = 0,
+                    StartColumn = 5,
+                    EndColumn = 5
+                };
+                int groupIdx2 = sheet.SparklineGroups.Add(SparklineType.Column, "A1:D1", false, destArea2);
+                SparklineGroup group2 = sheet.SparklineGroups[groupIdx2];
+                // Add a sparkline for the second row as well
+                group2.Sparklines.Add("A2:D2", 1, 5);
+
+                // -----------------------------------------------------------------
+                // 3. Process each sparkline group and invoke the callback after processing.
+                // -----------------------------------------------------------------
+                for (int i = 0; i < sheet.SparklineGroups.Count; i++)
+                {
+                    SparklineGroup currentGroup = sheet.SparklineGroups[i];
+
+                    // Example processing: set the line weight for the whole group.
+                    // (Sparkline itself does not expose a Weight property.)
+                    currentGroup.LineWeight = 0.5; // arbitrary processing logic
+
+                    // Record count = number of sparklines in this group.
+                    int recordCount = currentGroup.Sparklines.Count;
+
+                    // Invoke the audit callback.
+                    GroupProcessedCallback(i, recordCount);
                 }
 
-                // Process each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    Console.WriteLine($"Processing worksheet \"{sheet.Name}\"...");
-                    ProcessSparklineGroups(sheet, (groupId, recordCount) =>
-                    {
-                        string logEntry = $"[{DateTime.UtcNow:O}] Worksheet: {sheet.Name}, GroupId: {groupId}, RecordCount: {recordCount}";
-                        Console.WriteLine(logEntry);
-                        File.AppendAllText(logPath, logEntry + Environment.NewLine);
-                    });
-                }
-
-                // Save the modified workbook
+                // -----------------------------------------------------------------
+                // 4. Save the workbook to verify that groups were created.
+                // -----------------------------------------------------------------
+                string outputPath = "GroupCallbackDemo.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-                Console.WriteLine($"Audit log written to \"{logPath}\".");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Log unexpected errors – do not hide failures
-                Console.Error.WriteLine("An error occurred:");
-                Console.Error.WriteLine(ex.ToString());
+                Console.WriteLine($"Error: {ex.Message}");
             }
-        }
-
-        /// <summary>
-        /// Iterates over all SparklineGroups in the given worksheet, performs a trivial
-        /// operation (here we just ensure the group is refreshed), and invokes the supplied
-        /// callback after each group is processed.
-        /// </summary>
-        /// <param name="sheet">Worksheet containing sparkline groups.</param>
-        /// <param name="groupProcessedCallback">
-        /// Callback receiving the group identifier (its index) and the number of sparklines in the group.
-        /// </param>
-        private static void ProcessSparklineGroups(Worksheet sheet, Action<int, int> groupProcessedCallback)
-        {
-            // SparklineGroups collection may be empty – handle gracefully
-            if (sheet.SparklineGroups == null || sheet.SparklineGroups.Count == 0)
-            {
-                Console.WriteLine($"No sparkline groups found in worksheet \"{sheet.Name}\".");
-                return;
-            }
-
-            // Iterate through each group
-            for (int i = 0; i < sheet.SparklineGroups.Count; i++)
-            {
-                SparklineGroup group = sheet.SparklineGroups[i];
-
-                // Example operation: recalculate the data range to ensure it reflects any changes.
-                // This is a no‑op if the range hasn't changed, but demonstrates a place where
-                // real processing could occur.
-                try
-                {
-                    // Force a refresh of the sparkline data (Aspose.Cells automatically updates on save,
-                    // but we call CalculateFormula to be explicit for any formula‑based data sources).
-                    sheet.Workbook.CalculateFormula();
-                }
-                catch (Exception calcEx)
-                {
-                    // Log calculation errors but continue processing other groups
-                    Console.Error.WriteLine($"Error calculating formulas for group {i} in worksheet \"{sheet.Name}\": {calcEx.Message}");
-                }
-
-                // Determine the number of sparklines (records) in this group
-                int recordCount = group.Sparklines?.Count ?? 0;
-
-                // Invoke the callback with group identifier and record count
-                groupProcessedCallback?.Invoke(i, recordCount);
-            }
-        }
-
-        /// <summary>
-        /// Creates a sample workbook containing a few sparkline groups.
-        /// This method is used when no input file is supplied.
-        /// </summary>
-        /// <returns>A Workbook instance with sample data.</returns>
-        private static Workbook CreateSampleWorkbook()
-        {
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-            ws.Name = "SampleData";
-
-            // Populate sample numeric data in rows 1‑5, columns A‑D
-            for (int row = 0; row < 5; row++)
-            {
-                for (int col = 0; col < 4; col++)
-                {
-                    ws.Cells[row, col].PutValue(new Random().Next(1, 100));
-                }
-            }
-
-            // Define three sparkline groups with different types
-            // Group 0 – Line sparklines for rows 0‑4
-            CellArea lineArea = new CellArea { StartRow = 0, EndRow = 4, StartColumn = 4, EndColumn = 4 };
-            int lineGroupIdx = ws.SparklineGroups.Add(SparklineType.Line, "A1:D1", false, lineArea);
-            SparklineGroup lineGroup = ws.SparklineGroups[lineGroupIdx];
-            for (int r = 0; r < 5; r++)
-                lineGroup.Sparklines.Add($"A{r + 1}:D{r + 1}", r, 4);
-
-            // Group 1 – Column sparklines for rows 0‑4
-            CellArea columnArea = new CellArea { StartRow = 0, EndRow = 4, StartColumn = 5, EndColumn = 5 };
-            int columnGroupIdx = ws.SparklineGroups.Add(SparklineType.Column, "A1:D1", false, columnArea);
-            SparklineGroup columnGroup = ws.SparklineGroups[columnGroupIdx];
-            for (int r = 0; r < 5; r++)
-                columnGroup.Sparklines.Add($"A{r + 1}:D{r + 1}", r, 5);
-
-            // Group 2 – Win/Loss sparklines for rows 0‑4
-            CellArea winLossArea = new CellArea { StartRow = 0, EndRow = 4, StartColumn = 6, EndColumn = 6 };
-            int winLossGroupIdx = ws.SparklineGroups.Add(SparklineType.WinLoss, "A1:D1", false, winLossArea);
-            SparklineGroup winLossGroup = ws.SparklineGroups[winLossGroupIdx];
-            for (int r = 0; r < 5; r++)
-                winLossGroup.Sparklines.Add($"A{r + 1}:D{r + 1}", r, 6);
-
-            return wb;
         }
     }
 }
