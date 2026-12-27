@@ -1,9 +1,15 @@
+
+// Title: Create a view‑only Excel workbook that blocks saving without a password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET how to make an Excel file read‑only but still openable | prevent users from saving changes to an XLSX generated with Aspose.Cells | apply workbook structure protection with password in C# using Aspose.Cells | disable saving of a protected workbook while allowing view in Aspose.Cells | C# code to protect Excel workbook structure and require password to save
+// Tags: workbook structure protection Aspose.Cells | password‑protected Excel workbook .NET | disable save operation Aspose.Cells | view‑only workbook protection C# | protect workbook without restricting view Aspose.Cells
+
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsReadOnlyExample
+namespace WorkbookProtectionDemo
 {
+    // The example creates a new workbook, fills it with sample data, applies full worksheet protection, adds password‑protected structure protection, and saves the file as an XLSX. The resulting workbook can be opened and viewed, but any attempt to save changes requires the specified password, effectively providing a view‑only Excel file.
     class Program
     {
         static void Main(string[] args)
