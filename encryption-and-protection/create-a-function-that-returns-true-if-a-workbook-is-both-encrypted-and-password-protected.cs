@@ -1,3 +1,4 @@
+
 // Title: C# method to check whether an Excel workbook is encrypted and password‑protected using Aspose.Cells
 // Common Searches: Aspose.Cells C# check if Excel file requires a password | detect encrypted workbook using Aspose.Cells .NET | how to programmatically verify Excel workbook encryption in C# | load Excel file without password to test protection with Aspose.Cells | determine if workbook is password protected and encrypted via exception handling Aspose
 // Tags: encrypted workbook identification Aspose.Cells | password‑protected Excel file verification .NET | CellsException handling for protected workbook | load workbook without password Aspose.Cells | verify workbook encryption C#

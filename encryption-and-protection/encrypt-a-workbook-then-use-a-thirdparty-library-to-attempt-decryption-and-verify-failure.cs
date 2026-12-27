@@ -1,3 +1,4 @@
+
 // Title: Encrypt an Excel workbook with a password using Aspose.Cells for .NET and confirm that opening it without the password raises an exception
 // Common Searches: how to set a password on an Excel workbook using Aspose.Cells C# | Aspose.Cells C# load encrypted .xlsx without providing a password and get an exception | check workbook encryption status with Aspose.Cells Settings.IsEncrypted property | C# example of protecting an Excel file with a password and testing decryption failure | exception handling when opening a password‑protected Excel file with Aspose.Cells
 // Tags: Aspose.Cells workbook password protection | C# open password‑protected Excel with Aspose.Cells | Workbook.Settings.Password usage | IsEncrypted property Aspose.Cells | exception handling encrypted workbook Aspose.Cells
